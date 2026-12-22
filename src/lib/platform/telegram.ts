@@ -1,7 +1,10 @@
+import { createCloudHistory, type CloudStorage } from "./telegram-history";
 import type { PlatformAdapter } from "./types";
 
 interface TelegramWebApp {
   platform: string;
+  initDataUnsafe?: { user?: { id: number } };
+  CloudStorage?: CloudStorage;
   ready(): void;
   expand(): void;
   isVersionAtLeast(version: string): boolean;
@@ -44,8 +47,11 @@ async function loadSdk(): Promise<TelegramWebApp | null> {
   await new Promise<void>((resolve) => {
     const script = document.createElement("script");
     script.src = TELEGRAM_SDK;
-    script.onload = () => resolve();
-    script.onerror = () => resolve();
+    const timer = setTimeout(resolve, 5000);
+    script.onload = script.onerror = () => {
+      clearTimeout(timer);
+      resolve();
+    };
     document.head.append(script);
   });
   return window.Telegram?.WebApp ?? null;
@@ -65,6 +71,11 @@ export async function createTelegramAdapter(): Promise<PlatformAdapter> {
 
   return {
     name: "telegram",
+    userId: webApp.initDataUnsafe?.user?.id,
+    historyStorage:
+      webApp.isVersionAtLeast("6.9") && webApp.CloudStorage
+        ? createCloudHistory(webApp.CloudStorage)
+        : undefined,
     share({ text }) {
       // из mini app нельзя пошерить сгенерированный PNG без бэкенда
       // (нужен bot api: savePreparedInlineMessage + shareMessage),

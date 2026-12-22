@@ -4,6 +4,8 @@ import type { ScanEntry } from "../state/scan-history";
 
 interface Props {
   entries: ScanEntry[];
+  loading: boolean;
+  onImport?: () => void;
   onPick: (text: string) => void;
   onRename: (text: string, name: string) => void;
   onRemove: (text: string) => void;
@@ -12,6 +14,8 @@ interface Props {
 
 export function HistoryContent({
   entries,
+  loading,
+  onImport,
   onPick,
   onRename,
   onRemove,
@@ -20,8 +24,24 @@ export function HistoryContent({
   const [editing, setEditing] = useState<string | null>(null);
   const [draft, setDraft] = useState("");
 
-  if (entries.length === 0)
-    return <p className="py-6 text-center text-[13px] text-faint">пусто</p>;
+  const importButton = onImport && (
+    <button
+      type="button"
+      onClick={onImport}
+      className="w-full rounded-xl border border-line px-3 py-2 text-[13px] text-muted hover:text-ink"
+    >
+      Скопировать коды с устройства в Telegram
+    </button>
+  );
+
+  if (!entries.length)
+    return (
+      importButton || (
+        <p className="py-6 text-center text-[13px] text-faint">
+          {loading ? "загружаем…" : "пусто"}
+        </p>
+      )
+    );
 
   const startEdit = (entry: ScanEntry) => {
     setEditing(entry.text);
@@ -35,6 +55,7 @@ export function HistoryContent({
   return (
     <div className="flex flex-col gap-4">
       <span className="text-[13px] text-muted">история</span>
+      {importButton}
       <ul className="flex max-h-[50dvh] flex-col gap-1 overflow-y-auto">
         {entries.map((entry) => (
           <li key={entry.text} className="flex items-center gap-2">

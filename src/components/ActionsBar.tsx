@@ -6,11 +6,18 @@ interface Props {
   variant: "mobile" | "desktop";
   disabled: boolean;
   onShare: () => void;
-  onSave: () => void;
+  onSave: () => Promise<boolean>;
   onPng: () => void;
   onSvg: () => void;
   onCopy: () => Promise<boolean>;
 }
+
+const saveLabels = {
+  idle: "Сохранить",
+  saving: "сохраняем…",
+  saved: "сохранено",
+  error: "ошибка",
+};
 
 export function ActionsBar({
   variant,
@@ -23,14 +30,14 @@ export function ActionsBar({
 }: Props) {
   const [copied, setCopied] = useState(false);
   const copiedTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
-  const [saved, setSaved] = useState(false);
+  const [saveStatus, setSaveStatus] = useState<keyof typeof saveLabels>("idle");
   const savedTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
-  const save = () => {
-    onSave();
-    setSaved(true);
+  const save = async () => {
     clearTimeout(savedTimer.current);
-    savedTimer.current = setTimeout(() => setSaved(false), 1500);
+    setSaveStatus("saving");
+    setSaveStatus((await onSave()) ? "saved" : "error");
+    savedTimer.current = setTimeout(() => setSaveStatus("idle"), 1500);
   };
 
   const copy = async (e: MouseEvent<HTMLButtonElement>) => {
@@ -50,11 +57,11 @@ export function ActionsBar({
       <div className="flex items-center gap-3">
         <button
           type="button"
-          disabled={disabled}
+          disabled={disabled || saveStatus === "saving"}
           onClick={save}
           className={quiet}
         >
-          {saved ? "сохранено" : "Сохранить"}
+          {saveLabels[saveStatus]}
         </button>
         <button
           type="button"
@@ -101,11 +108,11 @@ export function ActionsBar({
         </button>
         <button
           type="button"
-          disabled={disabled}
+          disabled={disabled || saveStatus === "saving"}
           onClick={save}
           className="shrink-0 rounded-2xl border border-line px-5 text-[14px] text-muted transition-colors hover:border-lime-edge hover:text-ink disabled:pointer-events-none disabled:opacity-40"
         >
-          {saved ? "сохранено" : "Сохранить"}
+          {saveLabels[saveStatus]}
         </button>
       </div>
       <div className="flex items-center justify-center gap-2">

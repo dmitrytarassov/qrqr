@@ -131,6 +131,8 @@ export default function App() {
     >
       <HistoryContent
         entries={history.entries}
+        loading={history.loading}
+        onImport={history.importLocal}
         onPick={handleHistoryPick}
         onRename={history.rename}
         onRemove={history.remove}
@@ -139,9 +141,8 @@ export default function App() {
     </Sheet>
   );
   const onHistory = () => setHistoryOpen(true);
-  const handleSave = () => {
-    if (trimmed) history.add(trimmed);
-  };
+  const handleSave = () =>
+    trimmed ? history.add(trimmed) : Promise.resolve(false);
   const handleLogoFile = (file: File) => {
     void fileToLogoDataUrl(file).then(
       (logo) => dispatch({ type: "logo", logo }),
